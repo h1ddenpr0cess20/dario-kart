@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dario Kart: the tracks</title>
+    <style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } #game { position: fixed; inset: 0; }</style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module">
+      // A look at one track (`?track=valley`), from overhead or (`?s=0.3`) from the road.
+      import * as GFX from 'madness-engine/gfx';
+      import { createStage } from 'madness-engine/stage';
+      import { TRACKS } from '/src/tracks/index.js';
+      import { createWorld } from '/src/world.js';
+      const q = new URLSearchParams(location.search);
+      const def = TRACKS.find((t) => t.id === q.get('track')) ?? TRACKS[0];
+      const stage = await createStage(document.getElementById('game'), { label: 'tracks', lens: { distance: 8, fov: 55 }, depth: { far: 600 }, fixtures: 6 });
+      const world = createWorld(GFX, stage, def);
+      const { track } = world;
+      let time = 0;
+      if (q.has('s')) {
+        const f = track.frame(Number(q.get('s')) * track.length, Number(q.get('d') ?? 0));
+        stage.target.set(f.x, f.y + 0.6, f.z);
+        stage.view.yaw = stage.view.aim.yaw = f.heading + Math.PI;
+        stage.view.pitch = stage.view.aim.pitch = Number(q.get('pitch') ?? 0.2);
+        stage.view.zoom = stage.view.aim.zoom = Number(q.get('zoom') ?? 0.5);
+      } else {
+        stage.target.set(track.cols / 2, 0, track.rows / 2);
+        stage.view.yaw = stage.view.aim.yaw = Number(q.get('yaw') ?? 0.6);
+        stage.view.pitch = stage.view.aim.pitch = Number(q.get('pitch') ?? 1.0);
+        stage.view.zoom = stage.view.aim.zoom = Number(q.get('zoom') ?? 14);
+      }
+      stage.run((dt) => { time += dt; world.update(time, undefined, [stage.target.x, stage.target.y, stage.target.z]); });
+      globalThis.tracks = { stage, world, ready: true };
+    </script>
+  </body>
+</html>
