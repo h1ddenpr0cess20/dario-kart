@@ -1,7 +1,7 @@
-import { createVenueMeshes } from 'madness-engine/venue/scenery';
 import { createProps } from 'madness-engine/scenery/gear/decor';
 import { createLightshow } from 'madness-engine/scenery/lightshow.rocknroller';
 import { buildTrack } from './circuit.js';
+import { createGroundMeshes } from './ground.js';
 import { createMachinery } from './machinery.js';
 import { dressTrack } from './dressing.js';
 import { dressScenery } from './scenery.js';
@@ -18,7 +18,8 @@ export function createWorld(GFX, stage, def) {
   const track = buildTrack(def);
   const group = new GFX.Group();
   group.name = 'world';
-  const meshes = createVenueMeshes(GFX, track.built, track.venue);
+  // The ground laid smooth along the line, not the venue's tiles (see surface.js, ground.js).
+  const meshes = createGroundMeshes(GFX, track);
   const props = createProps(GFX, track.venue);
   const show = createLightshow(GFX, track.venue);
   const machinery = createMachinery(GFX, track.venue, track.world);

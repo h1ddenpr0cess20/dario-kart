@@ -271,7 +271,8 @@ export function stepRacer(r, input, ctx, dt) {
     const sec = track.sections[near.p.sec];
     if (!sec?.gap && !nearGap(track, near.s)) r.safeS = near.s;
   }
-  const lava = b.grounded && s === 'lava';
+  // In the lava only once down in it, not for brushing the edge of the road above it.
+  const lava = b.grounded && s === 'lava' && b.y - b.r < (track.height(b.x, b.z, r.hint) ?? -Infinity) + 0.2;
   if (lava || b.y < track.low - 5) {
     r.out = 1.3;
     r.events.push({ type: lava ? 'lava' : 'fall' });

@@ -1,4 +1,5 @@
 import { Venue, buildVenue } from 'madness-engine/venue/venue';
+import { buildSurface } from './surface.js';
 
 /**
  * A circuit, laid the way you'd describe it to someone at the track: the
@@ -395,7 +396,7 @@ export function buildTrack(def) {
     const h = a.h + wrap(b.h - a.h) * t;
     const tx = Math.sin(h), tz = Math.cos(h), nx = tz, nz = -tx;
     const x = a.x + (b.x - a.x) * t + nx * d, z = a.z + (b.z - a.z) * t + nz * d;
-    return { x, z, y: venue.heightAt(x, z) ?? lineY(s), heading: h, tx, tz, nx, nz, half: a.half, s };
+    return { x, z, y: lineY(s), heading: h, tx, tz, nx, nz, half: a.half, s };
   }
 
   /**
@@ -415,21 +416,65 @@ export function buildTrack(def) {
   }
 
   // What dresses it: the track's own sections, in its own words.
-  const dressed = def.dress ? def.dress(venue, S, { frame, sections, length, axisOf, tiles }) : null;
+  // The patches asked for along a section (ice or mud round a bend) are kept as they were asked for, so they can be
+  // laid as smooth ribbons rather than as the tiles under them.
+  const asked = [];
+  const tilesAsked = (sec, a0, a1, d0, d1) => {
+    const out = tiles(sec, a0, a1, d0, d1);
+    asked.push({ sec, a0, a1, d0, d1, cells: out });
+    return out;
+  };
+  const dressed = def.dress ? def.dress(venue, S, { frame, sections, length, axisOf, tiles: tilesAsked }) : null;
+  const patches = [];
+  for (const q of asked) {
+    const fx = q.cells.map(([x, z]) => venue.cell(x, z)?.fx);
+    const kind = fx.filter((f) => f === 'ice').length > fx.length / 2 ? 'ice' : fx.filter((f) => f === 'sticky').length > fx.length / 2 ? 'mud' : null;
+    if (!kind) continue;
+    const lim = q.sec.half + q.sec.shoulder;
+    patches.push({ kind, s0: q.sec.s0 + q.a0 - 0.5, s1: q.sec.s0 + q.a1 + 0.5, d0: Math.max(-lim, q.d0 - 0.5), d1: Math.min(lim, q.d1 + 0.5) });
+    for (const [x, z] of q.cells) { const c = venue.cell(x, z); if (c) c.patched = true; }
+  }
 
   for (const cell of venue.cells) if (cell?.fx === 'belt') cell.color = BOOST;
 
-  /** What the ground is at (x, z), as a kart feels it. */
+  /** What the ground is at (x, z), as a kart feels it: measured from the line, as the smooth ground is laid. */
   function surface(x, z, hint = -1) {
-    const cell = venue.cell(Math.floor(x), Math.floor(z));
-    if (!cell) return null;
-    if (cell.kind === 'wall') return 'wall';
-    if (cell.kind === 'zap') return 'lava';
-    if (cell.fx === 'ice') return 'ice';
-    if (cell.fx === 'sticky') return 'mud';
-    if (cell.fx === 'belt') return 'boost';
     const near = nearest(x, z, hint);
-    return Math.abs(near.d) <= near.p.half + 0.35 ? 'road' : 'grass';
+    const { p } = near, ad = Math.abs(near.d), sec = sections[p.sec];
+    for (const pt of patches) {
+      let ds = near.s - pt.s0;
+      if (ds < -length / 2) ds += length;
+      if (ds >= 0 && ds <= pt.s1 - pt.s0 && near.d >= pt.d0 && near.d <= pt.d1) return pt.kind;
+    }
+    const cell = venue.cell(Math.floor(x), Math.floor(z));
+    if (cell?.fx === 'belt') return 'boost';
+    if (p.gap) return ad <= p.half + p.shoulder && sec.under === 'lava' ? 'lava' : null;
+    if (ad <= p.half + 0.35) {
+      if (cell && !cell.patched && cell.fx === 'ice') return 'ice';
+      if (cell && !cell.patched && cell.fx === 'sticky') return 'mud';
+      return 'road';
+    }
+    if (ad <= p.half + p.shoulder) {
+      if (p.edge === 'lava') return 'lava';
+      if (p.edge === 'void') return null;
+      if (cell && !cell.patched && cell.fx === 'ice') return 'ice';
+      if (cell && !cell.patched && cell.fx === 'sticky') return 'mud';
+      return 'grass';
+    }
+    return p.edge === 'void' ? null : p.edge === 'lava' && ad <= p.half + p.shoulder + 0.5 ? 'lava' : 'wall';
+  }
+
+  /** The height of the smooth ground at (x, z): the line's, across the road and the run-off. */
+  function height(x, z, hint = -1) {
+    const near = nearest(x, z, hint);
+    const { p } = near, sec = sections[p.sec];
+    const ad = Math.abs(near.d);
+    if (!p.gap && ad <= p.half + 0.05) return lineY(near.s);
+    if (!p.gap && ad <= p.half + p.shoulder && p.edge === 'grass') return lineY(near.s);
+    if (!p.gap && p.edge === 'lava' && ad <= p.half + p.shoulder) return Math.min(sec.y0, sec.y0 + sec.rise) - 0.45;
+    if (p.gap && sec.under === 'lava' && ad <= p.half + p.shoulder) return Math.min(sec.y0, sec.y0 + sec.rise) - 1.2;
+    if (p.edge === 'void' || p.gap) return null;
+    return venue.heightAt(x, z);
   }
 
   /** Whether nothing of the track is within `r` tiles of (x, z). */
@@ -446,11 +491,13 @@ export function buildTrack(def) {
   const built = buildVenue(venue);
   let low = Infinity;
   for (const p of samples) low = Math.min(low, p.y);
+  // The ground as it is drawn and driven on: smooth, along the line (see surface.js).
+  const smooth = buildSurface({ samples, sections, length, nearest, lineY, venue, def, patches, cols, rows });
 
   return {
-    def, venue, built, world: built.world, samples, sections, S, length, cols, rows, low, dressed,
+    def, venue, built, world: smooth.world, ground: smooth.parts, patches, lineY, samples, sections, S, length, cols, rows, low, dressed,
     width: def.defaults?.width ?? 8, half: (def.defaults?.width ?? 8) / 2,
-    kind, T, frame, nearest, surface, clear, height: (x, z) => venue.heightAt(x, z),
+    kind, T, frame, nearest, surface, clear, height,
   };
 }
 

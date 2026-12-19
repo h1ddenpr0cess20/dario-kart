@@ -1,11 +1,13 @@
 import { floorTexture } from 'madness-engine/textures/venue';
+import * as TREES from './trees.js';
 
 /**
  * What stands round each track, drawn here from plain shapes (boxes,
  * cylinders, cones, spheres), nothing taken from any other game's library:
  *
  *   valley      glass office towers and low white tech campuses with solar
- *               on the roof, mid-century houses, date palms and cypresses.
+ *               on the roof, mid-century houses, and trees modeled in trees.js:
+ *               date palms, Italian cypresses, valley oaks, shrubs.
  *   datacenter  the hyperscale halls outside — long gray sheds with fans on
  *               the roof — chillers, and power pylons.
  *   mars        the colony: glass domes, habitat modules, solar arrays, a
@@ -90,6 +92,8 @@ class Kit {
       let k = 0;
       for (const [g, c] of list) {
         const p = g.attributes.position.array, n = g.attributes.normal.array;
+        // A shape with its own vertex colors keeps them, tinted by its color.
+        const vc = g.attributes.color?.array;
         const idx = g.index ? g.index.array : null;
         const m = idx ? idx.length : p.length / 3;
         for (let i = 0; i < m; i++, k++) {
@@ -98,7 +102,8 @@ class Kit {
             position[k * 3 + j] = p[v * 3 + j];
             normal[k * 3 + j] = n[v * 3 + j];
           }
-          color[k * 3] = c.r; color[k * 3 + 1] = c.g; color[k * 3 + 2] = c.b;
+          if (vc) { color[k * 3] = vc[v * 3] * c.r; color[k * 3 + 1] = vc[v * 3 + 1] * c.g; color[k * 3 + 2] = vc[v * 3 + 2] * c.b; }
+          else { color[k * 3] = c.r; color[k * 3 + 1] = c.g; color[k * 3 + 2] = c.b; }
         }
       }
       const geometry = new GFX.BufferGeometry();
@@ -122,7 +127,9 @@ function materialsFor(GFX) {
     matte: std('matte'),
     metal: std('metal', { roughness: 0.35, metalness: 0.7 }),
     glass: std('glass', { roughness: 0.06, metalness: 0.55 }),
-    leaf: std('leaf', { roughness: 0.8, side: GFX.DoubleSide }),
+    leaf: std('leaf', { roughness: 0.75, side: GFX.DoubleSide }),
+    foliage: std('foliage', { roughness: 0.95 }),
+    bark: std('bark', { roughness: 1 }),
     rock: std('rock', { roughness: 1, flatShading: true }),
     glow: new GFX.MeshBasicMaterial({ name: 'glow', vertexColors: true, toneMapped: false }),
   };
@@ -171,33 +178,32 @@ const PIECES = {
     return Math.hypot(w + 2, d + 2) / 2 + 0.5;
   },
 
-  /** A date palm: a trunk curving up in rings, fronds drooping from the top. */
+  /** A date palm (see trees.js): curved ringed trunk, feathered fronds, dates. */
   palm(k, rnd) {
-    const h = 5 + rnd() * 4, lean = (rnd() - 0.5) * 0.5, rings = 8;
-    let x = 0;
-    for (let i = 0; i < rings; i++) {
-      const r = 0.22 - i * 0.012;
-      k.cylinder('matte', x, (i * h) / rings, 0, r * 0.92, r, h / rings + 0.02, i % 2 ? '#8a6a48' : '#7a5a3a', 8);
-      x += lean * (i / rings) * 0.6;
-    }
-    const fronds = 9;
-    for (let i = 0; i < fronds; i++) {
-      const a = (i / fronds) * Math.PI * 2 + rnd() * 0.3;
-      const g = new k.GFX.BoxGeometry(0.5, 0.04, 2.6);
-      g.translate(0, 0, 1.2);
-      k.tipped('leaf', g, x, h, 0, i % 2 ? '#4e8a3a' : '#5a9a44', 0.35 + rnd() * 0.3, a);
-    }
-    k.sphere('matte', x, h - 0.15, 0, 0.3, '#6a4a2a', { sides: 8 });
-    return 1.6;
+    const { geometry, reach } = TREES.palm(k.GFX, rnd);
+    k.add('leaf', geometry, 0, 0, 0, '#ffffff', rnd() * Math.PI * 2);
+    return reach * 0.55;
   },
 
-  /** An Italian cypress: tall, thin, dark. */
+  /** An Italian cypress: a tall flame of tufted foliage. */
   cypress(k, rnd) {
-    const h = 5 + rnd() * 4;
-    k.cylinder('matte', 0, 0, 0, 0.1, 0.12, 0.8, '#5a4030', 6);
-    k.cylinder('leaf', 0, 0.5, 0, 0.45, 0.6, h * 0.45, '#2e5a30', 9);
-    k.cylinder('leaf', 0, 0.5 + h * 0.45, 0, 0.08, 0.45, h * 0.55, '#2a5230', 9);
-    return 1;
+    const { geometry, reach } = TREES.cypress(k.GFX, rnd);
+    k.add('foliage', geometry, 0, 0, 0, '#ffffff', rnd() * Math.PI * 2);
+    return reach;
+  },
+
+  /** A valley oak: a forked trunk, spreading limbs, a broad lumpy canopy. */
+  oak(k, rnd) {
+    const { geometry, reach } = TREES.oak(k.GFX, rnd);
+    k.add('foliage', geometry, 0, 0, 0, '#ffffff', rnd() * Math.PI * 2);
+    return reach * 0.8;
+  },
+
+  /** A low shrub. */
+  shrub(k, rnd) {
+    const { geometry, reach } = TREES.shrub(k.GFX, rnd);
+    k.add('foliage', geometry, 0, 0, 0, '#ffffff', rnd() * Math.PI * 2);
+    return reach;
   },
 
   /** A hyperscale data hall: a long gray shed, fans on the roof, vents down the side, a lit door. */
@@ -359,7 +365,7 @@ const PIECES = {
 
 /** What each track's setting is made of: [piece, weight], for the big spots and for the small ones round them. */
 const SETTINGS = {
-  valley: { big: [['campus', 4], ['tower', 2], ['house', 2]], small: [['palm', 3], ['cypress', 2]] },
+  valley: { big: [['campus', 4], ['tower', 2], ['house', 2]], small: [['palm', 4], ['cypress', 3], ['oak', 2], ['shrub', 2]] },
   datacenter: { big: [['hall', 5], ['chiller', 1]], small: [['pylon', 1], ['chiller', 1]], sparse: 0.85 },
   mars: { big: [['dome', 3], ['mesa', 3], ['habitat', 2], ['rocket', 1]], small: [['solar', 2], ['habitat', 1]] },
   foundry: { big: [['furnace', 4], ['hall', 2], ['stack', 1], ['chiller', 1]], small: [['chiller', 2], ['pylon', 1]], sparse: 0.85 },
