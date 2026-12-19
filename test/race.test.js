@@ -39,3 +39,26 @@ test('the player sits still through the count, and a rocket start comes from hol
   assert.equal(race.phase, 'race');
   assert.ok(race.player.boost > 0, 'no rocket start');
 });
+
+// The lap ticks over at the line, not before it: falling off and being put back gives no distance away.
+for (const def of TRACKS) {
+  test(`at ${def.name}, every lap is counted at the line`, () => {
+    const track = buildTrack(def);
+    const race = createRace({ track, machinery: createMachinery({}, track.venue, track.world), field: fieldOf(false), laps: 3 });
+    const seen = new Map(race.racers.map((r) => [r, r.lap]));
+    const early = [];
+    for (let t = 0; t < 300 && race.phase !== 'done'; t += 1 / 30) {
+      race.step(1 / 30);
+      for (const r of race.racers) {
+        if (r.lap !== seen.get(r)) {
+          seen.set(r, r.lap);
+          const off = Math.min(r.s, track.length - r.s);
+          if (off > 2) early.push(`${r.id} lap ${r.lap} at s=${r.s.toFixed(1)}`);
+        }
+        r.events.length = 0;
+      }
+      race.events.length = 0;
+    }
+    assert.deepEqual(early, []);
+  });
+}
