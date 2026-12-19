@@ -58,6 +58,7 @@ export function createRacer({ id, stats = {}, x = 0, y = 0, z = 0, heading = 0 }
     s: 0, d: 0,          // where they are along and across the line
     dist: 0,             // how far round they have gone, laps and all
     safeS: 0,            // the last place along the line where they were on the road
+    safeDist: 0,         // and how far round they had gone there
     events: [],
   };
 }
@@ -102,6 +103,8 @@ export function stepRacer(r, input, ctx, dt) {
     r.out -= dt;
     if (r.out <= 0) {
       placeRacer(r, track, r.safeS - 1, clamp(r.d, -1.5, 1.5));
+      // Back where they left the road, and no further round for the fall.
+      r.dist = r.safeDist - 1;
       r.safe = 1.5;
       r.events.push({ type: 'back' });
     }
@@ -269,7 +272,7 @@ export function stepRacer(r, input, ctx, dt) {
   const s = track.surface(b.x, b.z, r.hint);
   if (b.grounded && (s === 'road' || s === 'boost' || s === 'ice' || s === 'mud') && Math.abs(near.d) < near.p.half - 0.5) {
     const sec = track.sections[near.p.sec];
-    if (!sec?.gap && !nearGap(track, near.s)) r.safeS = near.s;
+    if (!sec?.gap && !nearGap(track, near.s)) { r.safeS = near.s; r.safeDist = r.dist; }
   }
   // In the lava only once down in it, not for brushing the edge of the road above it.
   const lava = b.grounded && s === 'lava' && b.y - b.r < (track.height(b.x, b.z, r.hint) ?? -Infinity) + 0.2;

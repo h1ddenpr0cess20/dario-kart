@@ -35,7 +35,7 @@ export function createRace({ track, machinery, crates = [], field, laps = LAPS, 
   order.forEach((r, i) => {
     const s = -2.5 - Math.floor(i / 2) * 2.6, d = i % 2 ? -1.7 : 1.7;
     placeRacer(r, track, s, d);
-    r.dist = s;
+    r.dist = r.safeDist = s;
     r.s = ((s % track.length) + track.length) % track.length;
   });
   order.forEach((r, i) => { r.place = i + 1; });
