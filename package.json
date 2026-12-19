@@ -1,0 +1,23 @@
+{
+  "name": "dario-kart",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dario Kart: a kart racer on the Madness Engine, with tech's biggest names behind the wheel.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "bake": "node scripts/bake.mjs",
+    "build": "node scripts/bake.mjs && vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "madness-engine": "github:h1ddenpr0cess20/madness-engine"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
