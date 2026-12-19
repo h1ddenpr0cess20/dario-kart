@@ -288,6 +288,73 @@ const PIECES = {
     }
     return r + 1;
   },
+  /** A smokestack: a tall brick chimney, banded, a red light at the top, smoke-dark at the lip. */
+  stack(k, rnd) {
+    const h = 10 + rnd() * 8, r = 0.9 + rnd() * 0.4;
+    k.box('matte', 0, 0, 0, r * 3, 1.2, r * 3, '#5a5a60');
+    k.cylinder('matte', 0, 1.2, 0, r * 0.75, r, h, '#8a4a36', 16);
+    for (let y = 4; y < h; y += 5) k.cylinder('metal', 0, 1.2 + y, 0, r * (1 - (y / h) * 0.25) + 0.05, r * (1 - (y / h) * 0.25) + 0.05, 0.3, '#3a3a40', 16);
+    k.cylinder('matte', 0, 1.2 + h, 0, r * 0.78, r * 0.75, 0.8, '#1a1a1e', 16);
+    k.sphere('glow', 0, 2.2 + h, 0, 0.25, '#ff3a2a', { sides: 8 });
+    return r * 1.6 + 1;
+  },
+
+  /** A furnace house: a long corrugated shed, its doors open on the glow inside, stacks on the roof. */
+  furnace(k, rnd) {
+    const w = 14 + rnd() * 8, d = 9 + rnd() * 3, h = 6 + rnd() * 2;
+    k.box('matte', 0, 0, 0, w, h, d, '#6a6e76');
+    k.tipped('matte', new k.GFX.BoxGeometry(w + 0.4, 0.2, d / 2 + 0.6), 0, h + 0.9, d / 4, '#4a4e56', -0.32, 0);
+    k.tipped('matte', new k.GFX.BoxGeometry(w + 0.4, 0.2, d / 2 + 0.6), 0, h + 0.9, -d / 4, '#4a4e56', 0.32, 0);
+    for (let x = -w / 2 + 3; x < w / 2 - 2; x += 5) {
+      k.box('glow', x, 0, d / 2 + 0.02, 2.6, 3.4, 0.05, ['#ff6a1a', '#ff8a2a', '#ffb02a'][Math.floor(rnd() * 3)]);
+      k.cylinder('metal', x, h + 1, -d / 4, 0.5, 0.6, 6 + rnd() * 3, '#3a3a40', 10);
+    }
+    return Math.hypot(w, d) / 2 + 1;
+  },
+
+  /** A crater: a ring of grey rock round a dark floor. */
+  crater(k, rnd) {
+    const r = 4 + rnd() * 6;
+    k.cylinder('matte', 0, 0, 0, r * 0.9, r * 0.9, 0.06, '#4a4a50', 20);
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, h = 0.5 + rnd() * 0.8;
+      k.add('rock', new k.GFX.BoxGeometry(r * 0.55, h, 1.4 + rnd()), Math.cos(a) * r, h / 2, Math.sin(a) * r, ['#8a8a90', '#7a7a80', '#9a9aa0'][i % 3], -a + Math.PI / 2);
+    }
+    return r + 1.5;
+  },
+
+  /** An office block at night: a dark slab, its windows lit floor by floor, some floors dark. */
+  block(k, rnd) {
+    const w = 6 + rnd() * 5, d = 6 + rnd() * 4, h = 8 + rnd() * 18;
+    const shell = ['#1a1a24', '#22202c', '#16161e', '#2a2630'][Math.floor(rnd() * 4)];
+    const lit = ['#ffe0a0', '#fff4d8', '#a8d8ff', '#ffd080'][Math.floor(rnd() * 4)];
+    k.box('matte', 0, 0, 0, w, h, d, shell);
+    for (let y = 1.4; y < h - 0.8; y += 1.3) {
+      for (const [face, len] of [[0, w], [1, d]]) {
+        if (rnd() < 0.3) continue;
+        const a = (rnd() * 0.4) * len, b = len * (0.6 + rnd() * 0.4);
+        for (const side of [1, -1]) {
+          if (face === 0) k.box('glow', -len / 2 + (a + b) / 2, y, side * (d / 2 + 0.02), b - a, 0.55, 0.04, lit);
+          else k.box('glow', side * (w / 2 + 0.02), y, -len / 2 + (a + b) / 2, 0.04, 0.55, b - a, lit);
+        }
+      }
+    }
+    if (rnd() < 0.5) k.sphere('glow', 0, h + 0.4, 0, 0.3, '#ff3a2a', { sides: 8 });
+    return Math.hypot(w, d) / 2 + 1;
+  },
+
+  /** A billboard on a pole, lit: a slab of color, a stripe across it. */
+  billboard(k, rnd) {
+    const colors = ['#ff2d95', '#2de2ff', '#a23aff', '#7cff3a', '#ffe14a', '#ff6a1a'];
+    const c = colors[Math.floor(rnd() * colors.length)], b = colors[Math.floor(rnd() * colors.length)];
+    const h = 6 + rnd() * 4;
+    k.cylinder('metal', 0, 0, 0, 0.25, 0.3, h, '#3a3a40', 8);
+    k.box('matte', 0, h, -0.15, 7.4, 3.4, 0.2, '#1a1a20');
+    k.box('glow', 0, h + 0.2, 0, 7, 3, 0.05, c);
+    k.box('glow', 0, h + 1.2, 0.04, 5, 0.5, 0.05, b);
+    return 4;
+  },
 };
 
 /** What each track's setting is made of: [piece, weight], for the big spots and for the small ones round them. */
@@ -295,6 +362,9 @@ const SETTINGS = {
   valley: { big: [['campus', 4], ['tower', 2], ['house', 2]], small: [['palm', 3], ['cypress', 2]] },
   datacenter: { big: [['hall', 5], ['chiller', 1]], small: [['pylon', 1], ['chiller', 1]], sparse: 0.85 },
   mars: { big: [['dome', 3], ['mesa', 3], ['habitat', 2], ['rocket', 1]], small: [['solar', 2], ['habitat', 1]] },
+  foundry: { big: [['furnace', 4], ['hall', 2], ['stack', 1], ['chiller', 1]], small: [['chiller', 2], ['pylon', 1]], sparse: 0.85 },
+  moon: { big: [['crater', 2], ['dome', 2], ['habitat', 2], ['rocket', 1]], small: [['crater', 1], ['solar', 2]], sparse: 0.75, earth: true },
+  city: { big: [['block', 6], ['tower', 1]], small: [['billboard', 1]], sparse: 0.85 },
 };
 
 const pick = (rnd, list) => {
@@ -359,8 +429,31 @@ export function dressScenery(GFX, scene, track) {
   plane.position.set(track.cols / 2, ground, track.rows / 2);
   plane.receiveShadow = true;
   group.add(plane);
+  if (setting.earth) group.add(earth(GFX, track));
   scene.add(group);
   return group;
+}
+
+/** The Earth, hanging in the moon's black sky: blue, a little cloud, lit from one side. */
+function earth(GFX, track) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2a5ab8'; x.fillRect(0, 0, 256, 128);
+  const rnd = rngOf(7);
+  for (let i = 0; i < 26; i++) {
+    x.fillStyle = i < 12 ? '#4a8a3a' : 'rgba(255,255,255,0.75)';
+    x.beginPath();
+    x.ellipse(rnd() * 256, 20 + rnd() * 88, 8 + rnd() * 22, 4 + rnd() * 12, rnd() * 3, 0, Math.PI * 2);
+    x.fill();
+  }
+  const tex = new GFX.CanvasTexture(c);
+  tex.colorSpace = GFX.SRGBColorSpace;
+  const mesh = new GFX.Mesh(new GFX.SphereGeometry(18, 32, 20), new GFX.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  mesh.name = 'earth';
+  mesh.position.set(track.cols * 0.5 - 140, 70, track.rows * 0.5 - 180);
+  mesh.rotation.set(0.4, 1.2, 0.2);
+  return mesh;
 }
 
 /**

@@ -32,7 +32,7 @@ import { mood, vignette } from './mood.js';
 export const mars = {
   id: 'mars',
   name: 'Mars Colony Circuit',
-  cup: 'The Frontier',
+  cup: 'Seed Cup',
   blurb: 'A road across the lava, from the landing pads to the mine. Two jumps. Mind the supply drops.',
   defaults: { width: 8, shoulder: 3, edge: 'lava', road: 'dirt', runoff: 'scree', wall: 'cliff', wallHeight: 0.9 },
   settle: true,

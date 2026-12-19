@@ -34,7 +34,7 @@ import { mood, vignette } from './mood.js';
 export const valley = {
   id: 'valley',
   name: 'Scaling Laws Speedway',
-  cup: 'The Valley',
+  cup: 'Seed Cup',
   blurb: 'Down the 101, past the campuses, up Sand Hill Road. Mind the falling money.',
   defaults: { width: 8, shoulder: 3, edge: 'grass', road: 'asphalt', runoff: 'grass', wall: 'hedge', wallHeight: 0.7 },
 

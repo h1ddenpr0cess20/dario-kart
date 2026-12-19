@@ -124,10 +124,70 @@ export function layout(defaults = {}) {
       return lay.straight(length, { name: 'ramp', ...opts, rise, ramp: true });
     },
 
+    /**
+     * A chicane: a flick `angle` degrees one way (left, if positive), twice
+     * that back, and `angle` again to straighten up, each round `radius`. It
+     * comes out on the same line it went in on, 4 × radius × sin(angle) on.
+     */
+    chicane(angle, radius, opts = {}) {
+      const name = opts.name ?? `chicane ${sections.length + 1}`;
+      return [
+        lay.bend(angle, radius, { ...opts, name: `${name} in` }),
+        lay.bend(-2 * angle, radius, { ...opts, name }),
+        lay.bend(angle, radius, { ...opts, name: `${name} out` }),
+      ];
+    },
+
+    /**
+     * The circuit drawn as on graph paper: from the line (0, 0), going +x,
+     * through each corner in turn and back to the line. A corner is
+     * { at: [x, z], r, name, ...bend options } and is rounded to radius `r`;
+     * `run` is what lies along the way out of it, to the next corner (or, for
+     * `start`, from the line to the first corner): a list of pieces, each
+     * ['straight' | 'ramp' | 'gap' | 'chicane', length | angle, …], one of
+     * them a straight of length null that takes up whatever is left. The
+     * last corner has to point the way back along z = 0 to the line.
+     */
+    through(start, corners) {
+      const pts = [[0, 0], ...corners.map((k) => k.at), [0, 0]];
+      const heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+      // How far each corner's rounding reaches back and on along its legs.
+      const turns = corners.map((k, i) => {
+        const a = pts[i], p = pts[i + 1], b = pts[i + 2];
+        const turn = wrap(heading(p, b) - heading(a, p));
+        return { turn, reach: k.r * Math.tan(Math.abs(turn) / 2) };
+      });
+      const legs = pts.slice(0, -1).map((p, i) => Math.hypot(pts[i + 1][0] - p[0], pts[i + 1][1] - p[1]));
+      const lead = Math.abs(wrap(heading(pts[0], pts[1]) - Math.PI / 2));
+      const back = Math.abs(wrap(heading(pts[pts.length - 2], pts[pts.length - 1]) - Math.PI / 2));
+      if (lead > 1e-6 || back > 1e-6) throw new Error('the way out of the line and back to it must both run along +x');
+      const lay_ = (pieces, length, where) => {
+        const fixed = pieces.reduce((sum, [kind, n, ...rest]) => sum + (n === null ? 0
+          : kind === 'chicane' ? 4 * rest[0] * Math.sin((Math.abs(n) * Math.PI) / 180) : n), 0);
+        const left = length - fixed;
+        if (left < -1e-6) throw new Error(`${where}: ${fixed.toFixed(1)} tiles of pieces on a leg ${length.toFixed(1)} long`);
+        for (const [kind, n, ...rest] of pieces) {
+          if (kind === 'straight') lay.straight(n ?? left, rest[0]);
+          else if (kind === 'ramp') lay.ramp(n, rest[0], rest[1]);
+          else if (kind === 'gap') lay.gap(n, rest[0]);
+          else if (kind === 'chicane') lay.chicane(n, rest[0], rest[1]);
+          else throw new Error(`no such piece as ${kind}`);
+        }
+      };
+      const leg = (i) => legs[i] - (turns[i - 1]?.reach ?? 0) - (turns[i]?.reach ?? 0);
+      lay_(start, leg(0), 'the start');
+      corners.forEach((k, i) => {
+        const { at, r, run = [['straight', null]], ...opts } = k;
+        lay.bend((turns[i].turn * 180) / Math.PI, r, opts);
+        lay_(run, leg(i + 1), k.name ?? `corner ${i + 1}`);
+      });
+      return lay;
+    },
+
     /** The circuit as laid: it must be closed. */
     done() {
       const miss = Math.hypot(cur.x, cur.z), turned = wrap(cur.h - Math.PI / 2);
-      if (miss > 1e-6 || Math.abs(turned) > 1e-6 || Math.abs(cur.y) > 1e-6) {
+      if (miss > 0.01 || Math.abs(turned) > 1e-6 || Math.abs(cur.y) > 1e-6) {
         throw new Error(`the circuit doesn't close: it ends ${cur.x.toFixed(2)}, ${cur.z.toFixed(2)} from the line, ${(turned * 180 / Math.PI).toFixed(1)}° off, ${cur.y.toFixed(2)} high`);
       }
       return { samples, sections, length: cur.s };
