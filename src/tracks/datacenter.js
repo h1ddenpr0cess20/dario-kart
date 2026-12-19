@@ -39,7 +39,7 @@ const LED = ['#2ad0ff', '#3aff9a', '#ffb02a', '#e8f4ff'];
 export const datacenter = {
   id: 'datacenter',
   name: 'Datacenter Drift',
-  cup: 'The Valley',
+  cup: 'Seed Cup',
   blurb: 'Night in the server halls. The coolant is leaking again. Mind the shredders.',
   defaults: { width: 8, shoulder: 1, edge: 'grass', road: 'panels', runoff: 'plate', wall: 'corrugated', wallHeight: 1.4 },
   settle: true,

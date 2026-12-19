@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTrack, layout } from '../src/circuit.js';
 import { createMachinery } from '../src/machinery.js';
-import { TRACKS } from '../src/tracks/index.js';
+import { CUPS, TRACKS } from '../src/tracks/index.js';
 
 test('a circuit that does not come back to its line is refused', () => {
   const c = layout();
@@ -11,15 +11,24 @@ test('a circuit that does not come back to its line is refused', () => {
   assert.throws(() => c.done(), /doesn't close/);
 });
 
+test('two cups of four', () => {
+  assert.deepEqual(CUPS.map((c) => c.tracks.length), [4, 4]);
+  for (const cup of CUPS) for (const t of cup.tracks) assert.equal(t.cup, cup.name);
+  assert.equal(new Set(TRACKS.map((t) => t.id)).size, TRACKS.length);
+});
+
 for (const def of TRACKS) {
   test(`${def.name} closes, and builds`, () => {
     const t = buildTrack(def);
-    assert.ok(t.length > 180 && t.length < 320, `a lap is ${t.length} tiles`);
+    // The Seed Cup's laps are short; the Scale Cup's are twice as long.
+    const [lo, hi] = def.cup === 'Scale Cup' ? [420, 600] : [180, 320];
+    assert.ok(t.length > lo && t.length < hi, `a lap is ${t.length} tiles`);
     // The line is on the road all the way round, but over the gaps.
     for (let s = 0; s < t.length; s += 1) {
       const f = t.frame(s);
       const sec = t.sections.find((q) => s >= q.s0 && s < q.s1);
-      if (sec.gap) continue;
+      // Over a gap, or the tile at its lip, which the gap may have.
+      if (t.sections.some((q) => q.gap && s > q.s0 - 1 && s < q.s1 + 1)) continue;
       assert.ok(['road', 'boost', 'ice', 'mud'].includes(t.surface(f.x, f.z)), `${sec.name} at ${s.toFixed(0)}: ${t.surface(f.x, f.z)}`);
     }
     // Every section has a name of its own, and something comes down or goes off somewhere on it.

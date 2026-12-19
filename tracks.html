@@ -3,10 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <title>Dario Kart: the tracks</title>
-    <style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } #game { position: fixed; inset: 0; }</style>
+    <style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } #game { position: fixed; inset: 0; }
+      #bar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; gap: 12px; align-items: center; color: #fff; font: 14px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
+      #bar a { color: #fff; background: rgba(0, 0, 0, 0.5); padding: 6px 10px; border-radius: 5px; text-decoration: none; }
+      #bar b { font-size: 18px; }</style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="bar"><a href="./index.html">Back</a><a id="prev" href="#">Previous</a><a id="next" href="#">Next</a><b id="name"></b><span id="cup"></span></div>
     <script type="module">
       // A look at one track (`?track=valley`), from overhead or (`?s=0.3`) from the road.
       import * as GFX from 'madness-engine/gfx';
@@ -15,6 +19,11 @@
       import { createWorld } from '/src/world.js';
       const q = new URLSearchParams(location.search);
       const def = TRACKS.find((t) => t.id === q.get('track')) ?? TRACKS[0];
+      const at = TRACKS.indexOf(def), n = TRACKS.length;
+      document.getElementById('name').textContent = def.name;
+      document.getElementById('cup').textContent = def.cup;
+      document.getElementById('prev').href = `?track=${TRACKS[(at + n - 1) % n].id}`;
+      document.getElementById('next').href = `?track=${TRACKS[(at + 1) % n].id}`;
       const stage = await createStage(document.getElementById('game'), { label: 'tracks', lens: { distance: 8, fov: 55 }, depth: { far: 600 }, fixtures: 6 });
       const world = createWorld(GFX, stage, def);
       const { track } = world;

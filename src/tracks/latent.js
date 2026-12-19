@@ -39,7 +39,7 @@ const NEON = ['#ff2d95', '#2de2ff', '#a23aff', '#7cff3a', '#ffe14a'];
 export const latent = {
   id: 'latent',
   name: 'Latent Space',
-  cup: 'The Frontier',
+  cup: 'Seed Cup',
   blurb: 'A road of light across the dark. No walls. The drums keep the beat. Don\'t look down.',
   defaults: { width: 8, shoulder: 0, edge: 'void', road: 'panels', runoff: 'panels' },
   settle: false,
