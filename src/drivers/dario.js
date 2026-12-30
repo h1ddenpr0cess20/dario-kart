@@ -1,5 +1,5 @@
-import { cloth } from 'madness-engine/characters/person';
-import { suitFront } from 'madness-engine/characters/wardrobe';
+import { cloth } from 'madness-classics/characters/person';
+import { suitFront } from 'madness-classics/characters/wardrobe';
 import { curls, specs, stubble } from './looks.js';
 
 /**

@@ -1,4 +1,4 @@
-import { floorTexture } from 'madness-engine/textures/venue';
+import { floorTexture } from 'madness-classics/textures/venue';
 import * as TREES from './trees.js';
 
 /**

@@ -1,5 +1,5 @@
 import { World } from 'madness-engine/physics';
-import { bakeLight, linearRGB } from 'madness-engine/venue/venue';
+import { bakeLight, linearRGB } from 'madness-classics/venue/venue';
 
 /**
  * The circuit's ground, laid smooth along its line rather than in tiles: the

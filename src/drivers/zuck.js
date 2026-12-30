@@ -1,4 +1,4 @@
-import { cloth } from 'madness-engine/characters/person';
+import { cloth } from 'madness-classics/characters/person';
 import { chain, crewCollar, curls } from './looks.js';
 
 /**

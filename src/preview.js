@@ -6,8 +6,8 @@
 import * as GFX from 'madness-engine/gfx';
 import { createStage } from 'madness-engine/stage';
 import { createModel } from 'madness-engine/models/model';
-import { paintSky } from 'madness-engine/textures/skies/haze';
-import { paintRoom } from 'madness-engine/textures/rooms/studio';
+import { paintSky } from 'madness-classics/textures/skies/haze';
+import { paintRoom } from 'madness-classics/textures/rooms/studio';
 import { DETAIL, ROSTER } from './drivers/index.js';
 import { createKart, LOCK } from './kart.js';
 import { seat } from './drivers/seat.js';

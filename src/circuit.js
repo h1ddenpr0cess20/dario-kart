@@ -1,4 +1,4 @@
-import { Venue, buildVenue } from 'madness-engine/venue/venue';
+import { Venue, buildVenue } from 'madness-classics/venue/venue';
 import { buildSurface } from './surface.js';
 
 /**
@@ -8,7 +8,7 @@ import { buildSurface } from './surface.js';
  * has got to, which way it is going, how high it is) keeps track of where
  * the next section starts, so the sections always meet; and the last one has
  * to end where the first began, going the same way, or the circuit is
- * refused. Like the venue digger (`madness-engine/venue/dig`), but the
+ * refused. Like the venue digger (`madness-classics/venue/dig`), but the
  * corners are arcs a kart can take at speed rather than square rooms.
  *
  * Each section is a straight or a bend; it has a name, how wide the road is,

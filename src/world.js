@@ -1,5 +1,5 @@
-import { createProps } from 'madness-engine/scenery/gear/decor';
-import { createLightshow } from 'madness-engine/scenery/lightshow.rocknroller';
+import { createProps } from 'madness-classics/scenery/gear/decor';
+import { createLightshow } from 'madness-classics/scenery/lightshow.rocknroller';
 import { buildTrack } from './circuit.js';
 import { createGroundMeshes } from './ground.js';
 import { createMachinery } from './machinery.js';
