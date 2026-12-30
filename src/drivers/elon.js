@@ -1,5 +1,5 @@
-import { cloth } from 'madness-engine/characters/person';
-import { print } from 'madness-engine/characters/wardrobe';
+import { cloth } from 'madness-classics/characters/person';
+import { print } from 'madness-classics/characters/wardrobe';
 import { crewCollar, crop } from './looks.js';
 
 /**

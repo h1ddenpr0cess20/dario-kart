@@ -1,5 +1,5 @@
-import { person } from 'madness-engine/characters/person';
-import { joints, reachHand } from 'madness-engine/characters/humanoid';
+import { person } from 'madness-classics/characters/person';
+import { joints, reachHand } from 'madness-classics/characters/humanoid';
 
 /**
  * In the seat: a cast member (`person()`) made to drive a kart. The kart is

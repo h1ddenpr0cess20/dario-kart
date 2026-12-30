@@ -1,6 +1,6 @@
 import { coat } from 'madness-engine/models/skins';
-import { cloth } from 'madness-engine/characters/person';
-import { suitFront } from 'madness-engine/characters/wardrobe';
+import { cloth } from 'madness-classics/characters/person';
+import { suitFront } from 'madness-classics/characters/wardrobe';
 import { crop } from './looks.js';
 
 /**

@@ -1,4 +1,4 @@
-import { createBumperMesh, createDropMesh, createPyroMesh } from 'madness-engine/scenery/gear/machinery';
+import { createBumperMesh, createDropMesh, createPyroMesh } from 'madness-classics/scenery/gear/machinery';
 
 /**
  * What moves on a track and keeps the beat, as Rock 'n' Roller's venues

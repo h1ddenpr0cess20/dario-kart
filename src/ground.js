@@ -1,4 +1,4 @@
-import { beltTexture, floorTexture, wallTexture } from 'madness-engine/textures/venue';
+import { beltTexture, floorTexture, wallTexture } from 'madness-classics/textures/venue';
 import { createLavaSurface } from 'madness-engine/textures/lavapit';
 
 /**
